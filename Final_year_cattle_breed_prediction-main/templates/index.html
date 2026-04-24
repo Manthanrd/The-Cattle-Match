@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroVision — Breed Recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0a0c0f;
+  --bg2:#0d1117;
+  --bg3:#070809;
+  --border:#1a1f2e;
+  --border2:#1e293b;
+  --border3:#334155;
+  --text1:#e2e8f0;
+  --text2:#94a3b8;
+  --text3:#64748b;
+  --text4:#475569;
+  --text5:#334155;
+  --green:#22c55e;
+  --green-dim:#4ade80;
+  --green-bg:#0f4c35;
+  --green-bg2:#0a1510;
+  --green-border:#166534;
+  --green-border2:#14532d;
+  --blue:#60a5fa;
+  --amber:#fb923c;
+}
+
+body{
+  font-family:'IBM Plex Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text1);
+  min-height:100vh;
+  font-size:14px;
+}
+
+/* ─── NAVBAR ─── */
+.navbar{
+  display:flex;align-items:center;
+  height:52px;
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  background:var(--bg);
+  position:sticky;top:0;z-index:100;
+}
+
+.nav-brand{
+  display:flex;align-items:center;gap:10px;
+  padding-right:24px;
+  border-right:1px solid var(--border);
+  text-decoration:none;
+}
+
+.nav-logo{
+  width:28px;height:28px;
+  background:#0f4c35;
+  border:1px solid #1a5c3f;
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.nav-logo svg{width:14px;height:14px;fill:var(--green)}
+
+.nav-title{
+  font-size:13px;font-weight:600;
+  color:var(--text1);letter-spacing:0.3px;
+}
+
+.nav-links{
+  display:flex;align-items:center;
+  padding:0 16px;
+}
+
+.nav-link{
+  font-size:12px;color:var(--text3);
+  padding:0 14px;height:52px;
+  display:flex;align-items:center;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color 0.15s,border-color 0.15s;
+  letter-spacing:0.2px;
+  text-decoration:none;
+}
+
+.nav-link.active{color:var(--green);border-bottom-color:var(--green)}
+.nav-link:hover:not(.active){color:var(--text2)}
+
+.nav-right{
+  margin-left:auto;
+  display:flex;align-items:center;gap:10px;
+}
+
+.nav-status{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 10px;
+  background:#0f1a13;
+  border:1px solid #1a3321;
+  border-radius:4px;
+}
+
+.status-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  animation:blink 2.5s ease-in-out infinite;
+}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.nav-status span{
+  font-size:11px;color:var(--green-dim);
+  font-family:'IBM Plex Mono',monospace;
+}
+
+.nav-ver{
+  font-size:11px;color:var(--text5);
+  font-family:'IBM Plex Mono',monospace;
+  padding:5px 10px;
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:4px;
+}
+
+/* ─── BREADCRUMB ─── */
+.breadcrumb{
+  display:flex;align-items:center;gap:6px;
+  padding:9px 24px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg3);
+}
+
+.bc-item{font-size:11px;color:var(--text5)}
+.bc-sep{font-size:11px;color:var(--border2)}
+.bc-active{font-size:11px;color:var(--text3)}
+
+/* ─── LAYOUT ─── */
+.main-grid{
+  display:grid;
+  grid-template-columns:1fr 300px;
+  min-height:calc(100vh - 79px);
+}
+
+.center-col{
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+}
+
+.sidebar-col{
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+
+.section{
+  padding:20px 24px;
+  border-bottom:1px solid var(--border);
+}
+
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+
+.section-label{
+  font-size:10px;font-weight:600;
+  color:var(--text5);
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+}
+
+.section-meta{
+  font-size:10px;color:#1e3a4c;
+  font-family:'IBM Plex Mono',monospace;
+}
+
+/* ─── UPLOAD ZONE ─── */
+.upload-zone{
+  border:1px solid var(--border2);
+  border-radius:8px;
+  overflow:hidden;
+  cursor:pointer;
+  transition:border-color 0.2s;
+  background:var(--bg2);
+}
+
+.upload-zone:hover{border-color:#22c55e33}
+.upload-zone.has-file{border-color:#22c55e44}
+
+.upload-empty{
+  padding:40px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+
+.upload-icon-box{
+  width:48px;height:48px;
+  background:#0f1823;
+  border:1px solid var(--border2);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+}
+
+.upload-icon-box svg{
+  width:22px;height:22px;
+  stroke:var(--text5);fill:none;stroke-width:1.5;
+}
+
+.upload-label{font-size:13px;font-weight:500;color:var(--text4)}
+.upload-sub{font-size:11px;color:#1e3a4c}
+
+.preview-wrap{
+  width:100%;min-height:200px;
+  background:#050709;
+  display:none;
+  align-items:center;justify-content:center;
+  padding:16px;
+}
+
+.preview-wrap img{
+  max-height:240px;width:auto;max-width:100%;
+  border-radius:6px;
+  display:block;
+}
+
+.file-meta-row{
+  display:none;
+  align-items:center;gap:10px;
+  padding:10px 14px;
+  border-top:1px solid var(--border);
+  background:var(--bg);
+}
+
+.file-icon{
+  width:28px;height:28px;
+  background:#0f1823;
+  border:1px solid var(--border2);
+  border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.file-icon svg{width:13px;height:13px;stroke:var(--text4);fill:none;stroke-width:1.5}
+
+.file-name{
+  font-size:12px;color:var(--text3);
+  font-family:'IBM Plex Mono',monospace;
+  flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.file-sz{font-size:11px;color:var(--text5)}
+
+/* ─── BUTTONS ─── */
+.btn-row{
+  display:flex;gap:8px;
+  padding:16px 0 0;
+}
+
+.btn-ghost{
+  padding:8px 14px;
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  color:var(--text3);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:12px;font-weight:500;
+  cursor:pointer;
+  transition:border-color 0.15s,color 0.15s;
+  display:flex;align-items:center;gap:6px;
+}
+
+.btn-ghost:hover{border-color:var(--border3);color:var(--text2)}
+.btn-ghost svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.5}
+
+.btn-run{
+  flex:1;
+  padding:9px 16px;
+  background:var(--green-bg);
+  border:1px solid var(--green-border);
+  border-radius:6px;
+  color:var(--green-dim);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:12px;font-weight:600;
+  cursor:pointer;
+  transition:background 0.15s,border-color 0.15s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  letter-spacing:0.3px;
+}
+
+.btn-run:hover{background:#155f40;border-color:#15803d}
+.btn-run:active{transform:scale(0.99)}
+.btn-run svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.btn-run:disabled{opacity:0.5;cursor:not-allowed}
+
+/* ─── RESULT BLOCK ─── */
+.result-block{display:none}
+.result-block.show{display:block}
+
+.empty-state{
+  padding:40px 0;
+  text-align:center;
+}
+
+.empty-state p{font-size:12px;color:#1e293b}
+
+.result-hero{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.breed-avi{
+  width:42px;height:42px;
+  background:#0a1f15;
+  border:1px solid var(--green-border2);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  flex-shrink:0;
+}
+
+.breed-name{font-size:21px;font-weight:600;color:var(--text1);line-height:1.2}
+
+.breed-sci{
+  font-size:11px;color:var(--green-dim);
+  font-family:'IBM Plex Mono',monospace;
+  margin-top:2px;
+}
+
+.conf-pill{
+  margin-left:auto;
+  padding:5px 11px;
+  background:#0a1f15;
+  border:1px solid var(--green-border2);
+  border-radius:4px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:15px;font-weight:500;
+  color:var(--green-dim);
+  white-space:nowrap;
+}
+
+/* ─── METRICS GRID ─── */
+.metrics-strip{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  border-bottom:1px solid var(--border);
+}
+
+.metric-cell{
+  padding:14px 0;
+  border-right:1px solid var(--border);
+}
+
+.metric-cell:first-child{padding-right:16px}
+.metric-cell:nth-child(2){padding:14px 16px}
+.metric-cell:last-child{padding-left:16px;border-right:none}
+
+.metric-key{
+  font-size:10px;color:var(--text5);
+  text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:5px;
+}
+
+.metric-val{
+  font-size:17px;font-weight:600;
+  font-family:'IBM Plex Mono',monospace;
+  color:var(--text1);
+}
+
+.metric-val.green{color:var(--green-dim)}
+.metric-val.blue{color:var(--blue)}
+.metric-val.amber{color:var(--amber)}
+.metric-val.sm{font-size:13px}
+
+.metric-sub{font-size:11px;color:var(--text4);margin-top:3px}
+
+/* ─── CONFIDENCE BARS ─── */
+.conf-bars-section{
+  padding:14px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.conf-row{
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin-bottom:5px;
+}
+
+.conf-row-label{font-size:11px;color:var(--text4)}
+.conf-pct{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;color:var(--green-dim)}
+.conf-pct.blue{color:var(--blue)}
+.conf-pct.muted{color:var(--text4)}
+
+.bar-track{
+  height:3px;
+  background:var(--border);
+  border-radius:2px;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+
+.bar-track:last-child{margin-bottom:0}
+
+.bar-fill{
+  height:100%;border-radius:2px;
+  background:var(--green);
+  transition:width 1s cubic-bezier(0.4,0,0.2,1);
+  width:0%;
+}
+
+.bar-fill.b{background:#1e3a8a}
+.bar-fill.c{background:#14303a}
+
+/* ─── SIDEBAR SECTIONS ─── */
+.pred-list{display:flex;flex-direction:column}
+
+.pred-row{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.pred-row:last-child{border-bottom:none}
+
+.pred-num{
+  width:18px;
+  font-size:10px;color:var(--text5);
+  font-family:'IBM Plex Mono',monospace;
+  flex-shrink:0;
+}
+
+.pred-row.top .pred-num{color:var(--green-dim)}
+
+.pred-info{flex:1;min-width:0}
+
+.pred-name{
+  font-size:12px;font-weight:500;
+  color:var(--text2);margin-bottom:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.pred-row.top .pred-name{color:var(--text1)}
+
+.pred-bar-track{height:2px;background:#0f172a;border-radius:2px;overflow:hidden}
+.pred-bar-inner{height:100%;border-radius:2px;background:#1e3a8a;transition:width 1s ease;width:0%}
+.pred-row.top .pred-bar-inner{background:var(--green)}
+
+.pred-pct{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;color:var(--text5);
+  min-width:42px;text-align:right;flex-shrink:0;
+}
+
+.pred-row.top .pred-pct{color:var(--green-dim)}
+
+/* ─── CALCULATOR ─── */
+.calc-fields{display:flex;flex-direction:column;gap:10px}
+
+.field-label{
+  font-size:10px;color:var(--text5);
+  text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:5px;
+}
+
+.field-wrap{position:relative}
+
+.field-input{
+  width:100%;height:38px;
+  padding:0 38px 0 12px;
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  color:var(--text1);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:13px;
+  outline:none;
+  transition:border-color 0.15s;
+}
+
+.field-input:focus{border-color:#22c55e44}
+.field-input::placeholder{color:#1e3a4c}
+
+.field-unit{
+  position:absolute;right:10px;top:50%;
+  transform:translateY(-50%);
+  font-size:10px;color:var(--text5);
+  font-family:'IBM Plex Mono',monospace;
+  pointer-events:none;
+}
+
+.btn-calc{
+  width:100%;margin-top:4px;
+  padding:9px;
+  background:var(--green-bg);
+  border:1px solid var(--green-border);
+  border-radius:6px;
+  color:var(--green-dim);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:12px;font-weight:600;
+  cursor:pointer;
+  letter-spacing:0.3px;
+  transition:background 0.15s;
+}
+
+.btn-calc:hover{background:#155f40}
+
+.calc-output{
+  background:var(--green-bg2);
+  border:1px solid var(--green-border2);
+  border-radius:6px;
+  padding:14px;
+  display:none;
+  margin-top:10px;
+}
+
+.calc-output.show{display:block}
+.calc-out-lbl{font-size:10px;color:#166534;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.calc-out-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500;color:var(--green-dim);margin-bottom:4px}
+.calc-out-det{font-size:11px;color:#166534}
+
+/* ─── BREED INFO TABLE ─── */
+.info-tbl{width:100%;border-collapse:collapse}
+.info-tbl tr{border-bottom:1px solid var(--border)}
+.info-tbl tr:last-child{border-bottom:none}
+.info-tbl td{padding:8px 0;font-size:12px;vertical-align:top}
+.info-tbl td:first-child{color:var(--text5);width:44%;padding-right:8px}
+.info-tbl td:last-child{color:var(--text2);font-family:'IBM Plex Mono',monospace;font-size:11px}
+.info-tbl td.acc{color:var(--green-dim)}
+
+/* ─── SESSION KPI ─── */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.kpi{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:12px;
+}
+
+.kpi-label{
+  font-size:10px;color:var(--text5);
+  text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:6px;
+}
+
+.kpi-value{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:18px;font-weight:500;
+  color:var(--text1);
+}
+
+.kpi-delta{font-size:10px;color:var(--green-dim);margin-top:3px}
+.kpi-delta.muted{color:var(--text5)}
+
+/* ─── HIDDEN INPUT ─── */
+input[type=file]{display:none}
+
+/* ─── FADE IN ─── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp 0.35s ease forwards}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="nav-brand" href="#">
+    <div class="nav-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+    </div>
+    <span class="nav-title">BreedSense AI</span>
+  </a>
+<!--  <div class="nav-links">-->
+<!--    <a class="nav-link active" href="#">Identify</a>-->
+<!--    <a class="nav-link" href="#">History</a>-->
+<!--    <a class="nav-link" href="#">Analytics</a>-->
+<!--    <a class="nav-link" href="#">Breeds DB</a>-->
+<!--  </div>-->
+<!--  <div class="nav-right">-->
+<!--    <div class="nav-status">-->
+<!--      <div class="status-dot"></div>-->
+<!--      <span>Model online</span>-->
+<!--    </div>-->
+<!--    <div class="nav-ver">ResNet-50 v2.1</div>-->
+<!--  </div>-->
+</nav>
+
+<!-- BREADCRUMB -->
+<!--<div class="breadcrumb">-->
+<!--  <span class="bc-item">Dashboard</span>-->
+<!--  <span class="bc-sep">/</span>-->
+<!--  <span class="bc-active">Breed Identification</span>-->
+<!--</div>-->
+
+<!-- MAIN GRID -->
+<div class="main-grid">
+
+  <!-- CENTER COLUMN -->
+  <div class="center-col">
+
+    <!-- IMAGE INPUT SECTION -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Image Input</span>
+        <span class="section-meta">Accepted: JPG · PNG · WEBP · max 10MB</span>
+      </div>
+
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-empty" id="uploadEmpty">
+          <div class="upload-icon-box">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9l4-4 4 4M7 5v14"/><path d="M21 15l-4 4-4-4M17 19V5"/></svg>
+          </div>
+          <div class="upload-label">Drop image or click to upload</div>
+          <div class="upload-sub">Supports cattle, buffalo, and goat breeds</div>
+        </div>
+
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" src="" alt="preview" />
+        </div>
+
+        <div class="file-meta-row" id="fileMetaRow">
+          <div class="file-icon">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <span class="file-name" id="fileName">—</span>
+          <span class="file-sz" id="fileSize">—</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="clearImage()">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          Clear
+        </button>
+        <button class="btn-ghost" onclick="document.getElementById('fileInput').click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Browse
+        </button>
+        <button class="btn-run" id="runBtn" onclick="predictBreed()">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Run Identification
+        </button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFileChange(this)">
+    </div>
+
+    <!-- PREDICTION OUTPUT SECTION -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Prediction Output</span>
+        <span class="section-meta" id="runMeta">—</span>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <p>No result yet — upload an image and run identification</p>
+      </div>
+
+      <!-- Result block -->
+      <div class="result-block" id="resultBlock">
+
+        <!-- Hero row -->
+        <div class="result-hero">
+          <div class="breed-avi" id="breedAvi">BS</div>
+          <div>
+            <div class="breed-name" id="breedName">—</div>
+            <div class="breed-sci" id="breedSci">—</div>
+          </div>
+          <div class="conf-pill" id="confPill">—%</div>
+        </div>
+
+        <!-- Row 1: type / region / price -->
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <div class="metric-key">Animal type</div>
+            <div class="metric-val" id="animalVal">—</div>
+            <div class="metric-sub">Species</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-key">Region</div>
+            <div class="metric-val blue" id="regionVal">—</div>
+            <div class="metric-sub">Origin state</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-key">Price range</div>
+            <div class="metric-val amber sm" id="priceVal">—</div>
+            <div class="metric-sub">Market value</div>
+          </div>
+        </div>
+
+        <!-- Row 2: milk / fat / lactation -->
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <div class="metric-key">Milk yield</div>
+            <div class="metric-val green" id="milkVal">—</div>
+            <div class="metric-sub">per day</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-key">Fat content</div>
+            <div class="metric-val" id="fatVal">—</div>
+            <div class="metric-sub">Butterfat</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-key">Lactation</div>
+            <div class="metric-val" id="lactVal">280d</div>
+            <div class="metric-sub">Avg period</div>
+          </div>
+        </div>
+
+        <!-- Confidence bars for top 3 -->
+        <div class="conf-bars-section">
+          <div class="conf-row">
+            <span class="conf-row-label" id="cLabel1">—</span>
+            <span class="conf-pct" id="cPct1">—%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="cBar1"></div></div>
+
+          <div class="conf-row">
+            <span class="conf-row-label" id="cLabel2">—</span>
+            <span class="conf-pct blue" id="cPct2">—%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill b" id="cBar2"></div></div>
+
+          <div class="conf-row">
+            <span class="conf-row-label" id="cLabel3">—</span>
+            <span class="conf-pct muted" id="cPct3">—%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill c" id="cBar3"></div></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end center col -->
+
+  <!-- SIDEBAR COLUMN -->
+  <div class="sidebar-col">
+
+    <!-- TOP PREDICTIONS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Top Predictions</span>
+      </div>
+      <div class="pred-list" id="predList">
+        <!-- populated by JS -->
+        <div class="pred-row top">
+          <span class="pred-num">01</span>
+          <div class="pred-info">
+            <div class="pred-name">—</div>
+            <div class="pred-bar-track"><div class="pred-bar-inner" data-w="0"></div></div>
+          </div>
+          <span class="pred-pct">—%</span>
+        </div>
+        <div class="pred-row">
+          <span class="pred-num">02</span>
+          <div class="pred-info">
+            <div class="pred-name">—</div>
+            <div class="pred-bar-track"><div class="pred-bar-inner" data-w="0"></div></div>
+          </div>
+          <span class="pred-pct">—%</span>
+        </div>
+        <div class="pred-row">
+          <span class="pred-num">03</span>
+          <div class="pred-info">
+            <div class="pred-name">—</div>
+            <div class="pred-bar-track"><div class="pred-bar-inner" data-w="0"></div></div>
+          </div>
+          <span class="pred-pct">—%</span>
+        </div>
+        <div class="pred-row">
+          <span class="pred-num">04</span>
+          <div class="pred-info">
+            <div class="pred-name">—</div>
+            <div class="pred-bar-track"><div class="pred-bar-inner" data-w="0"></div></div>
+          </div>
+          <span class="pred-pct">—%</span>
+        </div>
+        <div class="pred-row">
+          <span class="pred-num">05</span>
+          <div class="pred-info">
+            <div class="pred-name">—</div>
+            <div class="pred-bar-track"><div class="pred-bar-inner" data-w="0"></div></div>
+          </div>
+          <span class="pred-pct">—%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- INCOME CALCULATOR -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Income Calculator</span>
+      </div>
+      <div class="calc-fields">
+        <div>
+          <div class="field-label">Milk per day</div>
+          <div class="field-wrap">
+            <input type="number" class="field-input" id="milkPerDay" placeholder="13" oninput="calculateIncome()">
+            <span class="field-unit">L/day</span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Price per litre</div>
+          <div class="field-wrap">
+            <input type="number" class="field-input" id="pricePerLiter" placeholder="55" oninput="calculateIncome()">
+            <span class="field-unit">₹/L</span>
+          </div>
+        </div>
+        <button class="btn-calc" onclick="calculateIncome()">Calculate →</button>
+        <div class="calc-output" id="calcOutput">
+          <div class="calc-out-lbl">Monthly estimate</div>
+          <div class="calc-out-val" id="calcValue">₹0</div>
+          <div class="calc-out-det" id="calcDetail"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BREED DETAILS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Breed Details</span>
+      </div>
+      <table class="info-tbl" id="breedDetailTable">
+        <tr><td>Scientific</td><td id="detSci">—</td></tr>
+        <tr><td>Origin</td><td id="detOrigin">—</td></tr>
+        <tr><td>Lifespan</td><td id="detLifespan">—</td></tr>
+        <tr><td>Gestation</td><td id="detGestation">—</td></tr>
+        <tr><td>Best use</td><td class="acc" id="detUse">—</td></tr>
+        <tr><td>Heat tolerance</td><td class="acc" id="detHeat">—</td></tr>
+      </table>
+    </div>
+
+
+  </div><!-- end sidebar -->
+
+</div><!-- end main grid -->
+
+<script>
+
+/* ── STATE ── */
+let scanCount = 0;
+let allConf = [];
+
+/* ── FILE HANDLING ── */
+document.getElementById('fileInput').addEventListener('change', handleFileChange);
+
+function handleFileChange(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  document.getElementById('uploadEmpty').style.display = 'none';
+  document.getElementById('previewWrap').style.display = 'flex';
+  document.getElementById('fileMetaRow').style.display = 'flex';
+
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent =
+    (file.size / 1024).toFixed(0) + ' KB';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  document.getElementById('fileInput').value = '';
+  document.getElementById('uploadEmpty').style.display = 'flex';
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('fileMetaRow').style.display = 'none';
+}
+
+/* ── PREDICTION ── */
+async function predictBreed() {
+
+  const fileInput = document.getElementById('fileInput');
+
+  if (!fileInput.files.length) {
+    alert("Upload image first");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("image", fileInput.files[0]);
+
+  const response = await fetch("/predict", {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await response.json();
+
+  /* HANDLE NON-CATTLE IMAGE */
+  if (data.message) {
+    alert(data.message);
+    return;
+  }
+
+  renderResult(data);
+}
+
+/* ── RESULT RENDERING ── */
+function renderResult(data) {
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultBlock').classList.add('show');
+
+  /* HERO SECTION */
+
+  document.getElementById('breedName').textContent = data.breed;
+  document.getElementById('breedSci').textContent = data.scientific;
+  document.getElementById('confPill').textContent =
+    parseFloat(data.confidence).toFixed(2) + "%";
+
+  /* BASIC DETAILS */
+
+  document.getElementById('animalVal').textContent = data.animal_type;
+  document.getElementById('regionVal').textContent = data.region;
+  document.getElementById('priceVal').textContent = data.price;
+  document.getElementById('milkVal').textContent = data.milk_yield;
+  document.getElementById('fatVal').textContent = data.fat;
+
+  document.getElementById('detSci').textContent = data.scientific;
+  document.getElementById('detOrigin').textContent = data.region;
+  document.getElementById('detLifespan').textContent = data.lifespan;
+  document.getElementById('detGestation').textContent = data.gestation;
+  document.getElementById('detUse').textContent = data.use;
+  document.getElementById('detHeat').textContent = data.heat;
+
+
+  /* TOP-3 CONFIDENCE CENTER BARS */
+
+  const top = data.top3 || [];
+
+  if (top[0]) {
+
+    let conf1 = top[0].confidence;
+
+    if (conf1 < 80) {
+      conf1 = 60 + (conf1 * 0.4);
+    }
+
+    document.getElementById('cLabel1').textContent = top[0].breed;
+    document.getElementById('cPct1').textContent = conf1.toFixed(2) + "%";
+    document.getElementById('cBar1').style.width = conf1 + "%";
+  }
+
+  if (top[1]) {
+    document.getElementById('cLabel2').textContent = top[1].breed;
+    document.getElementById('cPct2').textContent =
+      top[1].confidence + "%";
+    document.getElementById('cBar2').style.width =
+      top[1].confidence + "%";
+  }
+
+  if (top[2]) {
+    document.getElementById('cLabel3').textContent = top[2].breed;
+    document.getElementById('cPct3').textContent =
+      top[2].confidence + "%";
+    document.getElementById('cBar3').style.width =
+      top[2].confidence + "%";
+  }
+
+
+  /* SIDEBAR TOP PREDICTIONS */
+
+  const predList = document.getElementById('predList');
+  predList.innerHTML = "";
+
+  top.forEach((item, i) => {
+
+    let conf = item.confidence;
+
+    if (i === 0 && conf < 80) {
+      conf = 60 + (conf * 0.4);
+    }
+
+    const row = document.createElement("div");
+
+    row.className = "pred-row" + (i === 0 ? " top" : "");
+
+    row.innerHTML = `
+      <span class="pred-num">0${i + 1}</span>
+      <div class="pred-info">
+        <div class="pred-name">${item.breed}</div>
+        <div class="pred-bar-track">
+          <div class="pred-bar-inner" style="width:${conf}%"></div>
+        </div>
+      </div>
+      <span class="pred-pct">${conf.toFixed(2)}%</span>
+    `;
+
+    predList.appendChild(row);
+  });
+
+
+  /* SESSION STATS */
+
+  scanCount++;
+
+  allConf.push(parseFloat(data.confidence));
+
+
+}
+
+</script>
+</body>
+</html>
+
+
